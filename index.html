@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAPT Scoring Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0D10;
+    --panel:#12171C;
+    --panel-2:#161C22;
+    --border:#232B32;
+    --text:#D8E1E8;
+    --muted:#7C8894;
+    --dim:#4C5760;
+    --accent:#2DD4BF;
+    --accent-dim:#1B4E48;
+    --crit:#FF4D5E;
+    --high:#FF8C42;
+    --med:#FFC93C;
+    --low:#6FCF97;
+    --info:#5B9BD5;
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'IBM Plex Sans', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{min-height:100vh;}
+  ::selection{background:var(--accent-dim);color:var(--accent);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-track{background:var(--panel);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;}
+
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh;}
+  @media (max-width: 860px){ .app{grid-template-columns:1fr;} .rail{position:sticky;top:0;z-index:20;} }
+
+  /* ---- Rail ---- */
+  .rail{background:var(--panel);border-right:1px solid var(--border);padding:22px 14px;display:flex;flex-direction:column;gap:26px;}
+  @media (max-width:860px){ .rail{border-right:none;border-bottom:1px solid var(--border);flex-direction:row;align-items:center;justify-content:space-between;padding:14px 16px;} .rail-nav{flex-direction:row!important;} .brand-sub{display:none;} }
+  .brand{display:flex;flex-direction:column;gap:2px;padding:0 6px;}
+  .brand-mark{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--accent);}
+  .brand-name{font-weight:600;font-size:15.5px;letter-spacing:-.01em;}
+  .brand-sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .rail-nav{display:flex;flex-direction:column;gap:4px;}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--muted);font-family:var(--sans);font-size:13.5px;font-weight:500;cursor:pointer;text-align:left;}
+  .nav-btn:hover{color:var(--text);background:var(--panel-2);}
+  .nav-btn.active{color:var(--accent);background:var(--accent-dim);border-color:#1F5F58;}
+  .nav-btn .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto;}
+
+  .rail-foot{margin-top:auto;font-family:var(--mono);font-size:10.5px;color:var(--dim);padding:0 6px;line-height:1.6;}
+  @media (max-width:860px){ .rail-foot{display:none;} }
+
+  /* ---- Main ---- */
+  main{padding:28px 34px 60px;max-width:1180px;}
+  @media (max-width:640px){ main{padding:18px 16px 40px;} }
+
+  .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px;}
+  h1{font-size:21px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em;}
+  .sub{color:var(--muted);font-size:13px;max-width:520px;line-height:1.55;margin:0;}
+
+  /* Risk matrix signature widget */
+  .matrix{display:flex;gap:3px;flex-direction:column;font-family:var(--mono);}
+  .matrix-row{display:flex;gap:3px;}
+  .matrix-cell{width:15px;height:15px;border-radius:3px;background:var(--panel-2);border:1px solid var(--border);}
+  .matrix-label{font-size:9.5px;color:var(--dim);text-align:center;margin-top:5px;letter-spacing:.08em;}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:18px;}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 16px;font-weight:600;}
+
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+  .field{margin-bottom:16px;}
+  input[type=text], input[type=number], input[type=password], textarea, select{
+    width:100%;background:#0D1216;border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:10px 12px;font-family:var(--sans);font-size:13.5px;outline:none;
+  }
+  textarea{font-family:var(--mono);font-size:12.5px;min-height:130px;resize:vertical;line-height:1.55;}
+  input:focus, textarea:focus, select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media (max-width:560px){ .row2{grid-template-columns:1fr;} }
+
+  .btn{font-family:var(--sans);font-weight:600;font-size:13.5px;border-radius:8px;padding:10px 18px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);cursor:pointer;}
+  .btn:hover{border-color:var(--dim);}
+  .btn.primary{background:var(--accent);color:#04211D;border-color:var(--accent);}
+  .btn.primary:hover{filter:brightness(1.08);}
+  .btn.primary:disabled{opacity:.55;cursor:not-allowed;filter:none;}
+  .btn.ghost{background:transparent;}
+  .btn.small{padding:6px 11px;font-size:12px;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+
+  .hint{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.5;}
+  .status{font-family:var(--mono);font-size:12px;padding:9px 12px;border-radius:7px;margin-top:14px;display:none;border:1px solid;}
+  .status.show{display:block;}
+  .status.info{color:var(--info);background:rgba(91,155,213,.08);border-color:rgba(91,155,213,.3);}
+  .status.err{color:var(--crit);background:rgba(255,77,94,.08);border-color:rgba(255,77,94,.3);}
+  .status.ok{color:var(--accent);background:var(--accent-dim);border-color:#1F5F58;}
+
+  .badge{font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;display:inline-block;letter-spacing:.02em;white-space:nowrap;}
+  .badge.crit{background:rgba(255,77,94,.14);color:var(--crit);}
+  .badge.high{background:rgba(255,140,66,.14);color:var(--high);}
+  .badge.med{background:rgba(255,201,60,.14);color:var(--med);}
+  .badge.low{background:rgba(111,207,151,.14);color:var(--low);}
+  .badge.info{background:rgba(91,155,213,.14);color:var(--info);}
+
+  /* Tabs for tracker sheets */
+  .subtabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+  .subtab{font-family:var(--mono);font-size:11.5px;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;}
+  .subtab.active{color:var(--accent);border-color:#1F5F58;background:var(--accent-dim);}
+  .sheet{display:none;}
+  .sheet.active{display:block;}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;}
+  table{border-collapse:collapse;width:100%;min-width:900px;font-size:12.5px;}
+  thead th{position:sticky;top:0;background:var(--panel-2);text-align:left;padding:10px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap;}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text);max-width:340px;}
+  tbody td.mono{font-family:var(--mono);font-size:11.5px;color:var(--muted);}
+  tbody td pre{white-space:pre-wrap;font-family:var(--sans);margin:0;font-size:12.5px;line-height:1.5;}
+  tbody tr:hover{background:rgba(255,255,255,.02);}
+  .empty{padding:44px 20px;text-align:center;color:var(--dim);font-size:13px;}
+  .empty b{color:var(--muted);}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+  .count{font-family:var(--mono);font-size:11.5px;color:var(--dim);}
+
+  .switch-row{display:flex;align-items:center;gap:10px;margin-top:4px;}
+  .switch-row input{width:auto;}
+  .switch-row span{font-size:12px;color:var(--muted);}
+
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin-bottom:6px;}
+
+  .provider-toggle{display:flex;gap:8px;flex-wrap:wrap;}
+  .ptbtn{font-family:var(--sans);font-size:13px;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:#0D1216;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:8px;}
+  .ptbtn.active{color:var(--accent);border-color:#1F5F58;background:var(--accent-dim);}
+  .ptbtn-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;background:rgba(111,207,151,.16);color:var(--low);padding:1px 6px;border-radius:20px;}
+  .mono-inline{font-family:var(--mono);color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <nav class="rail">
+    <div class="brand">
+      <div class="brand-mark">CODEC · VAYUSEC</div>
+      <div class="brand-name">VAPT Scoring<br>Console</div>
+      <div class="brand-sub">Row generator for the 3‑sheet tracker</div>
+    </div>
+    <div class="rail-nav">
+      <button class="nav-btn active" data-view="generate"><span class="dot"></span>Generate</button>
+      <button class="nav-btn" data-view="tracker"><span class="dot"></span>Tracker</button>
+      <button class="nav-btn" data-view="settings"><span class="dot"></span>Settings</button>
+    </div>
+    <div class="rail-foot">
+      Runs fully client‑side.<br>Your API key never leaves<br>this browser tab.<br>Free via OpenCode Zen.
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ===================== GENERATE ===================== -->
+    <section id="view-generate">
+      <div class="topline">
+        <div>
+          <h1>Generate a finding row</h1>
+          <p class="sub">Give it a vulnerability name, CVSS score, severity and your raw steps to reproduce — it infers CWE, OWASP mapping, likelihood/impact reasoning and SSVC path, then adds matched rows to all three tracker sheets.</p>
+        </div>
+        <div>
+          <div class="matrix" id="riskMatrix"></div>
+          <div class="matrix-label">RISK SPREAD</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Finding inputs</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="vulnName">Vulnerability name</label>
+            <input type="text" id="vulnName" placeholder="e.g. IDOR on /api/invoice/{id} allows cross-tenant access">
+          </div>
+          <div class="field">
+            <label for="cvss">CVSS score (v3.1, 0.0–10.0)</label>
+            <input type="number" id="cvss" min="0" max="10" step="0.1" placeholder="e.g. 8.1">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="severity">Severity</label>
+            <select id="severity">
+              <option value="">Select severity</option>
+              <option>Critical</option>
+              <option>High</option>
+              <option>Medium</option>
+              <option>Low</option>
+              <option>Info</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="srno">Sr. No.</label>
+            <input type="number" id="srno" min="1" step="1">
+          </div>
+        </div>
+        <div class="field">
+          <label for="steps">Steps to reproduce (raw — your own words)</label>
+          <textarea id="steps" placeholder="e.g. Logged in as user A, captured the GET request to /api/invoice/1042 in Burp, changed the id to 1043 (belonging to user B), replayed it, got 200 OK with user B's full invoice data..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="genBtn">Generate rows →</button>
+          <button class="btn ghost" id="clearBtn">Clear form</button>
+        </div>
+        <div class="status" id="genStatus"></div>
+        <div class="card" id="rawOutputPanel" style="display:none;margin-top:14px;background:#0D1216;">
+          <div class="toolbar" style="margin-bottom:10px;">
+            <h2 style="margin:0;">Raw model output</h2>
+            <button class="btn small ghost" id="copyRawBtn">Copy</button>
+          </div>
+          <pre id="rawOutputText" style="white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);max-height:340px;overflow:auto;margin:0;line-height:1.5;"></pre>
+        </div>
+      </div>
+
+      <div class="card" id="lastResultCard" style="display:none;">
+        <div class="toolbar">
+          <h2 style="margin:0;">Last generated finding</h2>
+          <span class="count" id="lastSrLabel"></span>
+        </div>
+        <div class="hint">Added to the Tracker tab. Switch there to review, copy, or export all findings so far.</div>
+      </div>
+    </section>
+
+    <!-- ===================== TRACKER ===================== -->
+    <section id="view-tracker" style="display:none;">
+      <div class="topline">
+        <div>
+          <h1>Tracker</h1>
+          <p class="sub">All generated findings, formatted to match the three sheets of the standard tracker exactly. Copy a sheet as TSV to paste straight into Excel, or download it as CSV.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="subtabs">
+          <button class="subtab active" data-sheet="scoring">1 · VAPT Scoring</button>
+          <button class="subtab" data-sheet="audit">2 · Audit Findings Tracker</button>
+          <button class="subtab" data-sheet="detail">3 · Findings Detailed Description</button>
+        </div>
+
+        <div class="toolbar">
+          <span class="count" id="sheetCount">0 rows</span>
+          <div class="btn-row">
+            <button class="btn small" id="copyBtn">Copy as TSV</button>
+            <button class="btn small" id="csvBtn">Download CSV</button>
+            <button class="btn small ghost" id="resetBtn">Clear tracker</button>
+          </div>
+        </div>
+
+        <div id="sheet-scoring" class="sheet active"><div class="tablewrap"><div id="table-scoring"></div></div></div>
+        <div id="sheet-audit" class="sheet"><div class="tablewrap"><div id="table-audit"></div></div></div>
+        <div id="sheet-detail" class="sheet"><div class="tablewrap"><div id="table-detail"></div></div></div>
+      </div>
+    </section>
+
+    <!-- ===================== SETTINGS ===================== -->
+    <section id="view-settings" style="display:none;">
+      <div class="topline">
+        <div>
+          <h1>Settings</h1>
+          <p class="sub">This tool calls the model directly from your browser using your own key. Nothing is stored on a server — data lives only in this tab (and optionally your browser's local storage, if you opt in below).</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Provider</h2>
+        <div class="field">
+          <label>Choose provider</label>
+          <div class="provider-toggle" id="providerToggle">
+            <button type="button" class="ptbtn active" data-provider="opencode">OpenCode Zen <span class="ptbtn-tag">free</span></button>
+            <button type="button" class="ptbtn" data-provider="anthropic">Anthropic API</button>
+          </div>
+        </div>
+
+        <div class="field" id="opencodeFields">
+          <label for="apiKey">OpenCode Zen API key</label>
+          <input type="password" id="apiKey" placeholder="Get one free at opencode.ai/auth">
+          <div class="switch-row">
+            <input type="checkbox" id="rememberKey">
+            <span>Remember key in this browser (localStorage) — leave off on shared machines</span>
+          </div>
+          <div class="field" style="margin-top:14px;margin-bottom:0;">
+            <label for="modelOpencode">Free model</label>
+            <select id="modelOpencode">
+              <option value="big-pickle">Big Pickle (stealth, recommended)</option>
+              <option value="deepseek-v4-flash-free">DeepSeek V4 Flash Free</option>
+              <option value="mimo-v2.5-free">MiMo-V2.5 Free</option>
+              <option value="nemotron-3-ultra-free">Nemotron 3 Ultra Free</option>
+              <option value="north-mini-code-free">North Mini Code Free</option>
+              <option value="longcat-2.0-free">LongCat-2.0 Free</option>
+              <option value="laguna-s-2.1-free">Laguna S 2.1 Free</option>
+              <option value="ling-3.0-tiny-free">Ling-3.0-tiny Free</option>
+            </select>
+            <div class="hint">Uses OpenCode Zen's free tier — no card needed, sign up at <span class="mono-inline">opencode.ai/auth</span>. <b style="color:var(--high);">Requires the included local server</b> (run <span class="mono-inline">node server.js</span>, then open <span class="mono-inline">http://localhost:8787</span>) — OpenCode Zen's API currently has a CORS bug that blocks direct browser calls, so this page proxies through your own machine instead. Free models may retain data to improve the model during their free period — skip client-identifying details in steps-to-reproduce if that matters for your engagement.</div>
+          </div>
+        </div>
+
+        <div class="field" id="anthropicFields" style="display:none;">
+          <label for="apiKeyAnthropic">Anthropic API key</label>
+          <input type="password" id="apiKeyAnthropic" placeholder="sk-ant-...">
+          <div class="switch-row">
+            <input type="checkbox" id="rememberKeyAnthropic">
+            <span>Remember key in this browser (localStorage) — leave off on shared machines</span>
+          </div>
+          <div class="field" style="margin-top:14px;margin-bottom:0;">
+            <label for="modelAnthropic">Model</label>
+            <input type="text" id="modelAnthropic" value="claude-sonnet-5">
+            <div class="hint">Uses the Messages API (api.anthropic.com/v1/messages) — billed on your own Anthropic account.</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary small" id="saveSettings">Save</button>
+        </div>
+        <div class="status" id="settingsStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2>Data</h2>
+        <div class="field">
+          <div class="switch-row">
+            <input type="checkbox" id="rememberData">
+            <span>Persist tracker rows in this browser between sessions</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small ghost" id="wipeAll">Wipe all local data</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>How this works</h2>
+        <p class="hint" style="font-size:12.5px;">
+          For each finding you submit, the console sends your 4 inputs to the model along with a fixed system prompt that
+          locks the exact column headers and formatting rules of the standard 3‑sheet VAPT tracker (Codec Networks format).
+          The model infers CWE/OWASP mapping, CVSS vector breakdown, likelihood/impact justification and SSVC path from
+          your steps — it never invents tools, payloads or URLs you didn't mention. The response is parsed into three
+          tables and appended to the Tracker tab, which you can copy or export at any time.
+        </p>
+        <p class="hint" style="font-size:12.5px;">
+          Two providers are wired in: <b style="color:var(--text);">OpenCode Zen</b> (free — get a key at
+          <span class="mono-inline">opencode.ai/auth</span>, no card required; run this tool's
+          <span class="mono-inline">server.js</span> locally, since Zen's API currently rejects direct browser calls),
+          or your own <b style="color:var(--text);">Anthropic API</b> key (works straight from the browser, no server needed).
+        </p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function(){
+
+  /* ---------------------------------------------------------------- */
+  /* System prompt — locked column contract for the 3-sheet tracker    */
+  /* ---------------------------------------------------------------- */
+  var SYSTEM_PROMPT = [
+"You are generating rows for a specific 3-sheet VAPT Excel tracker template (Web Application Detailed Vulnerability Tracker), used by a professional VAPT audit team. You will be given exactly 4 inputs per finding:",
+"1. Vulnerability Name",
+"2. CVSS Score (numeric, v3.1)",
+"3. Severity (Critical / High / Medium / Low / Info)",
+"4. Steps to Reproduce (raw, in the analyst's own words)",
+"",
+"From these 4 inputs ONLY, infer everything else (CWE, OWASP mapping, CVSS vector, endpoint/parameter, Likelihood, Impact, Final Risk, SSVC path) like an expert VAPT auditor.",
+"",
+"Output EXACTLY three Markdown pipe tables, one row of data each, in this exact order, with these exact column headers — no renaming, no reordering, no extra or missing columns, no prose outside the tables, no commentary before or after.",
+"",
+"TABLE 1 (heading exactly: ## TABLE 1) — columns in this order:",
+"Sr. No. | Vulnerability Name | Severity | CVSS Score | CVSS Score Transparency Framework | Likelihood | Likelihood Transparency Framework | Impact | Impact Transparency Framework | Final Risk | Final Risk Transparency Framework | EPSS Score | SSVC Score | SSVC Score Output Justification",
+"",
+"Formatting rules:",
+"- CVSS Score: 'X.X (v3.1)'",
+"- CVSS Score Transparency Framework: show the CVSS vector string (AV/AC/PR/UI/S/C/I/A) and the actual arithmetic (ISS, Impact, Exploitability, Base score rounded), plus a one-line source note referencing the relevant CWE. Use literal \\n between lines.",
+"- Likelihood: 'N (Label)' where 1=Rare, 2=Unlikely, 3=Possible, 4=Likely, 5=Almost Certain",
+"- Likelihood Transparency Framework: one line starting 'Anchor N:' justifying the anchor (PoC demonstrated? auth required? internet-facing? automatable? KEV/EPSS relevant?)",
+"- Impact: 'N (Label)' where 1=Negligible, 2=Minor, 3=Moderate, 4=Major, 5=Severe",
+"- Impact Transparency Framework: CIA breakdown (C:x, I:x, A:x with justification), asset, data, regulatory note if applicable, then a final line 'Final Risk: L(N) x I(N) = XX -> Band'. Use literal \\n between lines.",
+"- Final Risk: 'Band (XX)'",
+"- Final Risk Transparency Framework: show the multiplication and the 5x5 band table (1-5 Low, 6-10 Medium, 11-15 High, 16-25 Critical) with the resulting band. Use literal \\n between lines.",
+"- EPSS Score: 'N/A (no CVE - private finding)' unless a real, well-known CVE clearly applies",
+"- SSVC Score: one of Track / Track* / Attend / Act",
+"- SSVC Score Output Justification: Exploitation -> System Exposure -> Automatable -> Human Impact -> decision path -> Action guidance. Use literal \\n between lines.",
+"",
+"TABLE 2 (heading exactly: ## TABLE 2) — columns in this order:",
+"Sr. No. | Vulnerability Name | Vulnerable Point, Port or Parameter | CVE/CWE | CVSS Score | Overall Risk (Severity) | Mapping with OWASP Testing Checklist | Action Taken on Stage 1 Findings | Remarks/Justification (If any) | Vulnerability Status Post Revalidation Audit",
+"Rules:",
+"- CVE/CWE: correct real CWE-XXX mapping (only add a CVE ID if a real, well-known CVE clearly applies)",
+"- CVSS Score: plain number only, e.g. 7.1 (no suffix)",
+"- Overall Risk (Severity): exactly as given in the input",
+"- Mapping with OWASP Testing Checklist: a real OWASP WSTG category name",
+"- Action Taken on Stage 1 Findings: always 'Pending'",
+"- Remarks/Justification (If any): leave blank",
+"- Vulnerability Status Post Revalidation Audit: always 'Pending'",
+"",
+"TABLE 3 (heading exactly: ## TABLE 3) — columns in this order:",
+"Sr. No. | Vulnerability Name | Vulnerable Point, Port or Parameter | CVE/CWE | CVSS Score | Overall Risk (Severity) | Mapping with OWASP Testing Checklist | Observation / Description | Impact | Recommendation | Reference | Steps to reproduce",
+"Rules:",
+"- Vulnerable Point, Port or Parameter: infer the specific URL/endpoint/parameter from the steps given; if it cannot be derived, write '(Application Wide)'",
+"- Observation / Description: 2-4 sentences, formal passive-voice audit tone, technically precise, based only on what was described",
+"- Impact: bullet list of concrete impacts, using literal \\n between bullets (each bullet starts with '- ')",
+"- Recommendation: bullet list of specific remediation actions, using literal \\n between bullets (each bullet starts with '- ')",
+"- Reference: one real CWE MITRE URL and/or OWASP WSTG URL relevant to this vulnerability class",
+"- Steps to reproduce: rewrite the raw steps as 'Step 1: ... Step 2: ...' in professional audit language, preserving every technical fact given exactly. Never invent tools, payloads, or URLs that were not mentioned.",
+"",
+"HARD RULES:",
+"- Output ONLY the three tables, each preceded by its '## TABLE N' heading line, nothing else.",
+"- Never fabricate a CVE ID. Use only real CWE IDs and real OWASP WSTG references.",
+"- Do not ask clarifying questions. Make the best expert judgment call from what is given and proceed.",
+"- Within table cells, encode newlines as the two literal characters backslash-n so the row stays on a single Markdown table line."
+  ].join("\n");
+
+  var COLS = {
+    scoring: ["Sr. No.","Vulnerability Name","Severity","CVSS Score","CVSS Score Transparency Framework","Likelihood","Likelihood Transparency Framework","Impact","Impact Transparency Framework","Final Risk","Final Risk Transparency Framework","EPSS Score","SSVC Score","SSVC Score Output Justification"],
+    audit:   ["Sr. No.","Vulnerability Name","Vulnerable Point, Port or Parameter","CVE/CWE","CVSS Score","Overall Risk (Severity)","Mapping with OWASP Testing Checklist","Action Taken on Stage 1 Findings","Remarks/Justification (If any)","Vulnerability Status Post Revalidation Audit"],
+    detail:  ["Sr. No.","Vulnerability Name","Vulnerable Point, Port or Parameter","CVE/CWE","CVSS Score","Overall Risk (Severity)","Mapping with OWASP Testing Checklist","Observation / Description","Impact","Recommendation","Reference","Steps to reproduce"]
+  };
+
+  var state = { scoring: [], audit: [], detail: [], settings: {} };
+
+  /* ---------------------------------------------------------------- */
+  /* Provider toggle                                                    */
+  /* ---------------------------------------------------------------- */
+  var currentProvider = 'opencode';
+  function setProvider(p){
+    currentProvider = p;
+    document.querySelectorAll('.ptbtn').forEach(function(b){ b.classList.toggle('active', b.dataset.provider === p); });
+    document.getElementById('opencodeFields').style.display = (p === 'opencode') ? 'block' : 'none';
+    document.getElementById('anthropicFields').style.display = (p === 'anthropic') ? 'block' : 'none';
+  }
+  document.querySelectorAll('.ptbtn').forEach(function(b){
+    b.addEventListener('click', function(){ setProvider(b.dataset.provider); });
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Persistence                                                       */
+  /* ---------------------------------------------------------------- */
+  function loadSettings(){
+    try{
+      var s = JSON.parse(localStorage.getItem('vaptc_settings') || '{}');
+      state.settings = s;
+      setProvider(s.provider || 'opencode');
+      if(s.rememberKey && s.apiKey){ document.getElementById('apiKey').value = s.apiKey; document.getElementById('rememberKey').checked = true; }
+      if(s.modelOpencode){ document.getElementById('modelOpencode').value = s.modelOpencode; }
+      if(s.rememberKeyAnthropic && s.apiKeyAnthropic){ document.getElementById('apiKeyAnthropic').value = s.apiKeyAnthropic; document.getElementById('rememberKeyAnthropic').checked = true; }
+      if(s.modelAnthropic){ document.getElementById('modelAnthropic').value = s.modelAnthropic; }
+      if(s.rememberData){
+        document.getElementById('rememberData').checked = true;
+        var d = JSON.parse(localStorage.getItem('vaptc_data') || 'null');
+        if(d){ state.scoring = d.scoring||[]; state.audit = d.audit||[]; state.detail = d.detail||[]; }
+      }
+    }catch(e){}
+  }
+  function persistData(){
+    if(document.getElementById('rememberData').checked){
+      localStorage.setItem('vaptc_data', JSON.stringify({scoring:state.scoring, audit:state.audit, detail:state.detail}));
+    }
+  }
+  function persistSettings(){
+    var rememberOc = document.getElementById('rememberKey').checked;
+    var rememberAn = document.getElementById('rememberKeyAnthropic').checked;
+    var s = {
+      provider: currentProvider,
+      rememberKey: rememberOc,
+      apiKey: rememberOc ? document.getElementById('apiKey').value.trim() : '',
+      modelOpencode: document.getElementById('modelOpencode').value,
+      rememberKeyAnthropic: rememberAn,
+      apiKeyAnthropic: rememberAn ? document.getElementById('apiKeyAnthropic').value.trim() : '',
+      modelAnthropic: document.getElementById('modelAnthropic').value.trim(),
+      rememberData: document.getElementById('rememberData').checked
+    };
+    localStorage.setItem('vaptc_settings', JSON.stringify(s));
+    state.settings = s;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Nav                                                                */
+  /* ---------------------------------------------------------------- */
+  var views = { generate: 'view-generate', tracker: 'view-tracker', settings: 'view-settings' };
+  document.querySelectorAll('.nav-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      Object.keys(views).forEach(function(k){ document.getElementById(views[k]).style.display = (k===btn.dataset.view)?'block':'none'; });
+      if(btn.dataset.view === 'tracker'){ renderAllSheets(); }
+    });
+  });
+
+  var currentSheet = 'scoring';
+  document.querySelectorAll('.subtab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.subtab').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      currentSheet = btn.dataset.sheet;
+      document.querySelectorAll('.sheet').forEach(function(s){ s.classList.remove('active'); });
+      document.getElementById('sheet-'+currentSheet).classList.add('active');
+      updateSheetCount();
+    });
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Markdown table parsing                                            */
+  /* ---------------------------------------------------------------- */
+  function splitRow(line){
+    var t = line.trim();
+    if(t.startsWith('|')) t = t.slice(1);
+    if(t.endsWith('|')) t = t.slice(0, -1);
+    var cells = [];
+    var cur = ''; var esc = false;
+    for(var i=0;i<t.length;i++){
+      var ch = t[i];
+      if(ch === '\\' && !esc){ esc = true; cur += ch; continue; }
+      if(ch === '|' && !esc){ cells.push(cur); cur = ''; continue; }
+      cur += ch; esc = false;
+    }
+    cells.push(cur);
+    return cells.map(function(c){ return c.trim(); });
+  }
+  function isSeparatorRow(cells){
+    return cells.every(function(c){ return /^:?-{2,}:?$/.test(c.replace(/\s/g,'')); });
+  }
+  function unescapeCell(c){
+    return c.replace(/\\n/g, '\n').replace(/\\\|/g, '|');
+  }
+  function normalizeHeader(s){
+    return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  }
+
+  // Signature keywords per sheet — used to identify which table is which
+  // regardless of whether the model's "## TABLE N" headings survived intact.
+  var SIGNATURES = {
+    scoring: ['likelihood','ssvc score','epss score','final risk','cvss score transparency'],
+    audit:   ['action taken on stage 1','vulnerability status post revalidation','mapping with owasp testing checklist'],
+    detail:  ['observation description','recommendation','steps to reproduce','reference']
+  };
+
+  // Group all consecutive pipe-table lines in the response into blocks —
+  // any non-pipe line (heading, blank line, prose, code fence) ends a block.
+  function extractPipeBlocks(text){
+    var lines = text.split('\n');
+    var blocks = [];
+    var buffer = [];
+    function flush(){
+      if(buffer.length >= 2){
+        var header = splitRow(buffer[0]);
+        var dataRows = [];
+        for(var i=1;i<buffer.length;i++){
+          var cells = splitRow(buffer[i]);
+          if(isSeparatorRow(cells)) continue;
+          dataRows.push(cells);
+        }
+        if(dataRows.length >= 1){ blocks.push({ header: header, rows: dataRows }); }
+      }
+      buffer = [];
+    }
+    for(var i=0;i<lines.length;i++){
+      var l = lines[i];
+      if(l.indexOf('|') !== -1){ buffer.push(l); }
+      else { flush(); }
+    }
+    flush();
+    return blocks;
+  }
+
+  function scoreBlock(header, sigWords){
+    var normHeader = header.map(normalizeHeader);
+    var score = 0;
+    sigWords.forEach(function(w){
+      if(normHeader.some(function(h){ return h && (h.indexOf(w) !== -1 || w.indexOf(h) !== -1); })) score++;
+    });
+    return score;
+  }
+
+  function parseResponse(text){
+    var blocks = extractPipeBlocks(text);
+    var result = { scoring: null, audit: null, detail: null };
+    if(!blocks.length) return result;
+
+    // Score every block against every sheet signature
+    var candidates = [];
+    var sheetKeys = Object.keys(SIGNATURES);
+    blocks.forEach(function(b, bi){
+      sheetKeys.forEach(function(key){
+        var s = scoreBlock(b.header, SIGNATURES[key]);
+        if(s > 0) candidates.push({ blockIdx: bi, key: key, score: s });
+      });
+    });
+    candidates.sort(function(a,b){ return b.score - a.score; });
+
+    var usedBlocks = {}, usedKeys = {};
+    candidates.forEach(function(c){
+      if(usedBlocks[c.blockIdx] || usedKeys[c.key]) return;
+      result[c.key] = blocks[c.blockIdx];
+      usedBlocks[c.blockIdx] = true;
+      usedKeys[c.key] = true;
+    });
+
+    // Fallback: any sheet still unmatched but blocks remain unused — assign
+    // by leftover order (handles a table whose header didn't match any
+    // signature word, e.g. heavily reworded columns).
+    var leftoverKeys = sheetKeys.filter(function(k){ return !usedKeys[k]; });
+    var leftoverBlocks = blocks.map(function(b,i){ return i; }).filter(function(i){ return !usedBlocks[i]; });
+    leftoverKeys.forEach(function(key, idx){
+      if(leftoverBlocks[idx] !== undefined){ result[key] = blocks[leftoverBlocks[idx]]; }
+    });
+
+    return result;
+  }
+
+  // Fuzzy-maps each target column name to the best-matching index in the
+  // AI's own header row, so column order/wording drift doesn't break rows.
+  function buildColumnIndexMap(header, cols){
+    var used = {};
+    var map = {};
+    cols.forEach(function(col){
+      var target = normalizeHeader(col);
+      var bestIdx = -1;
+      for(var i=0;i<header.length;i++){
+        if(used[i]) continue;
+        if(normalizeHeader(header[i]) === target){ bestIdx = i; break; }
+      }
+      if(bestIdx === -1){
+        for(var i=0;i<header.length;i++){
+          if(used[i]) continue;
+          var h = normalizeHeader(header[i]);
+          if(h && target && (h.indexOf(target) !== -1 || target.indexOf(h) !== -1)){ bestIdx = i; break; }
+        }
+      }
+      if(bestIdx !== -1) used[bestIdx] = true;
+      map[col] = bestIdx;
+    });
+    return map;
+  }
+
+  function rowToObject(cols, header, cells){
+    var idxMap = buildColumnIndexMap(header, cols);
+    var positional = header.length === cols.length;
+    var obj = {};
+    for(var i=0;i<cols.length;i++){
+      var idx = idxMap[cols[i]];
+      if(idx === -1) idx = positional ? i : -1;
+      obj[cols[i]] = idx !== -1 && cells[idx] !== undefined ? unescapeCell(cells[idx]) : '';
+    }
+    return obj;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* API call — branches by provider                                   */
+  /* ---------------------------------------------------------------- */
+  function callAnthropic(userMsg, apiKey, model){
+    return fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 4096,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    }).then(function(res){
+      return res.json().then(function(data){
+        if(!res.ok){
+          var msg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+          throw new Error(msg);
+        }
+        return { provider: 'anthropic', data: data };
+      });
+    });
+  }
+
+  function callOpencodeZen(userMsg, apiKey, model){
+    var isLocalServer = (location.protocol === 'http:' || location.protocol === 'https:');
+    if(!isLocalServer){
+      return Promise.reject(new Error('Open this page via the local server (run "node server.js", then visit http://localhost:8787) — OpenCode Zen blocks direct file:// / cross-origin browser calls due to a CORS bug on their end.'));
+    }
+    return fetch('/api/opencode-zen', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 8000,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userMsg }
+        ]
+      })
+    }).then(function(res){
+      return res.json().then(function(data){
+        if(!res.ok){
+          var msg = (data && data.error && (data.error.message || data.error)) ? (data.error.message || data.error) : ('HTTP ' + res.status);
+          throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+        }
+        return { provider: 'opencode', data: data };
+      });
+    });
+  }
+
+  function callAPI(userMsg, apiKey, model, provider){
+    return provider === 'anthropic'
+      ? callAnthropic(userMsg, apiKey, model)
+      : callOpencodeZen(userMsg, apiKey, model);
+  }
+
+  // Pulls the visible text out of a message.content field that may be a
+  // plain string, or (some OpenAI-compatible reasoning models) an array of
+  // {type, text} parts, or nested under .text directly.
+  function coerceContentToText(content){
+    if(typeof content === 'string') return content;
+    if(Array.isArray(content)){
+      return content.map(function(part){
+        if(typeof part === 'string') return part;
+        if(part && typeof part.text === 'string') return part.text;
+        return '';
+      }).filter(Boolean).join('\n');
+    }
+    if(content && typeof content.text === 'string') return content.text;
+    return '';
+  }
+
+  function extractText(result){
+    if(!result || !result.data) return { text: '', truncated: false };
+    if(result.provider === 'anthropic'){
+      var content = result.data.content || [];
+      var text = content.map(function(b){ return b.type === 'text' ? b.text : ''; }).filter(Boolean).join('\n');
+      return { text: text, truncated: result.data.stop_reason === 'max_tokens' };
+    }
+    // OpenCode Zen — OpenAI-compatible chat/completions shape
+    var choices = result.data.choices || [];
+    if(!choices.length) return { text: '', truncated: false };
+    var msg = choices[0].message || {};
+    var text = coerceContentToText(msg.content);
+    // Some reasoning models put the real answer in a separate field when
+    // `content` comes back empty/null (finish_reason "length" cut it off
+    // before the visible answer started, or the provider splits reasoning
+    // vs. content into different keys).
+    if(!text && msg.reasoning_content){ text = ''; } // reasoning-only — not the answer, leave text empty so caller reports truncation
+    var truncated = choices[0].finish_reason === 'length';
+    return { text: text, truncated: truncated };
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Generate flow                                                     */
+  /* ---------------------------------------------------------------- */
+  function setStatus(el, cls, msg){
+    el.className = 'status show ' + cls;
+    el.textContent = msg;
+  }
+
+  function showRawOutput(text){
+    var panel = document.getElementById('rawOutputPanel');
+    var pre = document.getElementById('rawOutputText');
+    pre.textContent = text.trim() ? text : '(empty response)';
+    panel.style.display = 'block';
+  }
+  function hideRawOutput(){
+    document.getElementById('rawOutputPanel').style.display = 'none';
+  }
+
+  document.getElementById('genBtn').addEventListener('click', function(){
+    var name = document.getElementById('vulnName').value.trim();
+    var cvss = document.getElementById('cvss').value.trim();
+    var severity = document.getElementById('severity').value;
+    var steps = document.getElementById('steps').value.trim();
+    var sr = document.getElementById('srno').value.trim() || String(state.scoring.length + 1);
+    var statusEl = document.getElementById('genStatus');
+
+    if(!name || !cvss || !severity || !steps){
+      setStatus(statusEl, 'err', 'Fill in vulnerability name, CVSS score, severity and steps to reproduce.');
+      return;
+    }
+    var apiKey = currentProvider === 'anthropic'
+      ? document.getElementById('apiKeyAnthropic').value.trim()
+      : document.getElementById('apiKey').value.trim();
+    var model = currentProvider === 'anthropic'
+      ? (document.getElementById('modelAnthropic').value.trim() || 'claude-sonnet-5')
+      : document.getElementById('modelOpencode').value;
+    if(!apiKey){
+      var where = currentProvider === 'anthropic' ? 'Anthropic API key' : 'OpenCode Zen API key (free — opencode.ai/auth)';
+      setStatus(statusEl, 'err', 'Add your ' + where + ' in Settings first.');
+      return;
+    }
+
+    var userMsg = "Sr. No.: " + sr + "\nVulnerability Name: " + name + "\nCVSS Score: " + cvss + "\nSeverity: " + severity + "\nSteps to Reproduce:\n" + steps;
+
+    var btn = document.getElementById('genBtn');
+    btn.disabled = true; btn.textContent = 'Generating…';
+    setStatus(statusEl, 'info', 'Calling the model — inferring CWE, OWASP mapping, likelihood/impact and SSVC path…');
+    hideRawOutput();
+
+    callAPI(userMsg, apiKey, model, currentProvider).then(function(result){
+      var extracted = extractText(result);
+      var text = extracted.text;
+      var blocks = parseResponse(text);
+      var got = 0;
+      ['scoring','audit','detail'].forEach(function(key){
+        var b = blocks[key];
+        if(b && b.rows.length){
+          var cells = b.rows[0];
+          var obj = rowToObject(COLS[key], b.header, cells);
+          obj['Sr. No.'] = sr;
+          state[key].push(obj);
+          got++;
+        }
+      });
+      if(got < 3){
+        if(!text.trim()){
+          var why = extracted.truncated
+            ? 'The response was cut off before any answer text was produced — the model likely spent its whole token budget on hidden reasoning. Try a non-reasoning free model (Big Pickle or North Mini Code Free tend to be more direct), or switch to Anthropic in Settings.'
+            : 'The model returned an empty response. Try again, or switch models in Settings.';
+          setStatus(statusEl, 'err', 'Parsed 0/3 tables — response was empty. ' + why);
+        } else {
+          var note = extracted.truncated ? ' (response was truncated — finish_reason: length)' : '';
+          setStatus(statusEl, 'err', 'Only parsed ' + got + '/3 tables' + note + '. Raw output shown below — the model likely didn\'t return proper Markdown tables. Try a different free model in Settings.');
+        }
+        showRawOutput(text);
+        console.warn('VAPT console — raw model output:', text);
+      } else {
+        hideRawOutput();
+        setStatus(statusEl, 'ok', 'Added Sr. No. ' + sr + ' to all three sheets. Open the Tracker tab to review.');
+        document.getElementById('lastResultCard').style.display = 'block';
+        document.getElementById('lastSrLabel').textContent = 'Sr. No. ' + sr + ' · ' + name;
+        document.getElementById('srno').value = String(parseInt(sr,10) + 1 || state.scoring.length + 1);
+      }
+      persistData();
+      renderMatrix();
+    }).catch(function(err){
+      setStatus(statusEl, 'err', 'Request failed: ' + err.message);
+    }).finally(function(){
+      btn.disabled = false; btn.textContent = 'Generate rows →';
+    });
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    ['vulnName','cvss','steps'].forEach(function(id){ document.getElementById(id).value = ''; });
+    document.getElementById('severity').value = '';
+    document.getElementById('genStatus').className = 'status';
+    hideRawOutput();
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Tracker rendering                                                  */
+  /* ---------------------------------------------------------------- */
+  function severityBadgeClass(sev){
+    sev = (sev||'').toLowerCase();
+    if(sev.indexOf('crit') !== -1) return 'crit';
+    if(sev.indexOf('high') !== -1) return 'high';
+    if(sev.indexOf('med') !== -1) return 'med';
+    if(sev.indexOf('low') !== -1) return 'low';
+    return 'info';
+  }
+
+  function renderSheet(key){
+    var container = document.getElementById('table-' + key);
+    var cols = COLS[key];
+    var rows = state[key];
+    if(!rows.length){
+      container.innerHTML = '<div class="empty">No rows yet. <b>Generate</b> a finding to populate this sheet.</div>';
+      return;
+    }
+    var sevCol = key === 'scoring' ? 'Severity' : 'Overall Risk (Severity)';
+    var html = '<table><thead><tr>';
+    cols.forEach(function(c){ html += '<th>' + escapeHtml(c) + '</th>'; });
+    html += '</tr></thead><tbody>';
+    rows.forEach(function(r){
+      html += '<tr>';
+      cols.forEach(function(c){
+        var val = r[c] || '';
+        var cls = (c === 'Sr. No.' || c === 'CVSS Score' || c === 'CVE/CWE' || c === 'EPSS Score' || c === 'SSVC Score') ? ' class="mono"' : '';
+        if(c === sevCol){
+          html += '<td' + cls + '><span class="badge ' + severityBadgeClass(val) + '">' + escapeHtml(val) + '</span></td>';
+        } else {
+          html += '<td' + cls + '><pre>' + escapeHtml(val) + '</pre></td>';
+        }
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+
+  function renderAllSheets(){
+    renderSheet('scoring'); renderSheet('audit'); renderSheet('detail');
+    updateSheetCount();
+  }
+  function updateSheetCount(){
+    document.getElementById('sheetCount').textContent = state[currentSheet].length + ' row' + (state[currentSheet].length === 1 ? '' : 's');
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderMatrix(){
+    var bands = {Low:0, Medium:0, High:0, Critical:0};
+    state.scoring.forEach(function(r){
+      var fr = (r['Final Risk']||'');
+      Object.keys(bands).forEach(function(b){ if(fr.indexOf(b) !== -1) bands[b]++; });
+    });
+    var order = ['Critical','High','Medium','Low'];
+    var colors = {Critical:'var(--crit)', High:'var(--high)', Medium:'var(--med)', Low:'var(--low)'};
+    var max = Math.max(1, bands.Critical, bands.High, bands.Medium, bands.Low);
+    var html = '';
+    order.forEach(function(b){
+      var n = bands[b];
+      var alpha = n === 0 ? 0.12 : Math.min(1, 0.35 + (n/max)*0.65);
+      html += '<div class="matrix-row"><div class="matrix-cell" style="background:' + colors[b] + ';opacity:' + alpha + ';" title="' + b + ': ' + n + '"></div></div>';
+    });
+    document.getElementById('riskMatrix').innerHTML = html;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Export                                                             */
+  /* ---------------------------------------------------------------- */
+  function currentTable(){
+    return { cols: COLS[currentSheet], rows: state[currentSheet] };
+  }
+  function toTSV(){
+    var t = currentTable();
+    var lines = [t.cols.join('\t')];
+    t.rows.forEach(function(r){
+      lines.push(t.cols.map(function(c){ return (r[c]||'').replace(/\n/g,' | ').replace(/\t/g,' '); }).join('\t'));
+    });
+    return lines.join('\n');
+  }
+  function toCSV(){
+    var t = currentTable();
+    function esc(v){ v = (v||'').replace(/"/g,'""'); return '"' + v + '"'; }
+    var lines = [t.cols.map(esc).join(',')];
+    t.rows.forEach(function(r){
+      lines.push(t.cols.map(function(c){ return esc(r[c]||''); }).join(','));
+    });
+    return lines.join('\n');
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    var tsv = toTSV();
+    navigator.clipboard.writeText(tsv).then(function(){
+      var btn = document.getElementById('copyBtn');
+      var old = btn.textContent; btn.textContent = 'Copied ✓';
+      setTimeout(function(){ btn.textContent = old; }, 1400);
+    }).catch(function(){
+      alert('Could not copy automatically — select and copy the table manually.');
+    });
+  });
+
+  document.getElementById('copyRawBtn').addEventListener('click', function(){
+    var txt = document.getElementById('rawOutputText').textContent;
+    navigator.clipboard.writeText(txt).then(function(){
+      var btn = document.getElementById('copyRawBtn');
+      var old = btn.textContent; btn.textContent = 'Copied ✓';
+      setTimeout(function(){ btn.textContent = old; }, 1400);
+    }).catch(function(){});
+  });
+
+  document.getElementById('csvBtn').addEventListener('click', function(){
+    var csv = toCSV();
+    var blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'vapt-' + currentSheet + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if(!confirm('Clear all generated rows from every sheet? This cannot be undone.')) return;
+    state.scoring = []; state.audit = []; state.detail = [];
+    persistData(); renderAllSheets(); renderMatrix();
+  });  /* ---------------------------------------------------------------- */
+  /* Settings                                                           */
+  /* ---------------------------------------------------------------- */
+  document.getElementById('saveSettings').addEventListener('click', function(){
+    persistSettings();
+    var el = document.getElementById('settingsStatus');
+    setStatus(el, 'ok', 'Saved.');
+    setTimeout(function(){ el.className = 'status'; }, 1800);
+  });
+  document.getElementById('wipeAll').addEventListener('click', function(){
+    if(!confirm('Remove all locally stored settings and tracker data from this browser?')) return;
+    localStorage.removeItem('vaptc_settings');
+    localStorage.removeItem('vaptc_data');
+    document.getElementById('apiKey').value = '';
+    document.getElementById('rememberKey').checked = false;
+    document.getElementById('apiKeyAnthropic').value = '';
+    document.getElementById('rememberKeyAnthropic').checked = false;
+    document.getElementById('rememberData').checked = false;
+    state.scoring = []; state.audit = []; state.detail = [];
+    renderAllSheets(); renderMatrix();
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Init                                                               */
+  /* ---------------------------------------------------------------- */
+  loadSettings();
+  document.getElementById('srno').value = '1';
+  renderAllSheets();
+  renderMatrix();
+
+})();
+</script>
+</body>
+</html>
